@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sfida delle Note</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+/* VOICE: allegra, da classe, grandi caratteri leggibili da lontano sulla LIM
+   IDEA: un quaderno pentagrammato gigante su cui si gioca a squadre
+   PICTURE: il pentagramma grande, toccabile, con note che suonano
+   COLOUR and TYPE: giallo sole, rosso e blu delle squadre, inchiostro scuro; Baloo 2
+   LAYOUT: barra in alto, pentagramma al centro, pulsanti grandi sotto */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#14161f);--card:light-dark(#ffffff,#1f2230);--ink:light-dark(#1b1b2f,#f3f1ea);--soft:light-dark(#6b6b80,#a9a9bd);--sun:#ffd23f;--r:#e63946;--b:#1d7fe0;--ok:#1fa36a;--line:light-dark(#1b1b2f,#e9e6dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sun);color:#1b1b2f;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px max(3vw,12px)}
+header h1{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin-inline-end:auto}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:48px;padding:6px 18px;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+button:focus-visible{outline:4px solid var(--b);outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:none}
+header button{background:#fff;color:#1b1b2f}
+header button.on{background:#1b1b2f;color:#fff}
+main{max-width:1240px;margin:0 auto;padding:18px max(3vw,12px) 30px}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.board{background:var(--card);border-radius:22px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.08);position:relative}
+.board svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none}
+.info{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:16px}
+.info h2{margin:0 0 6px;font-size:32px;line-height:1.05}
+.info p{margin:0 0 8px;font-size:20px}
+.big{font-size:clamp(44px,7vw,90px);font-weight:800;line-height:1;text-align:center;background:var(--card);border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:center}
+.big small{font-size:20px;font-weight:500;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{background:var(--sun);color:#1b1b2f;border-radius:30px;padding:2px 16px;font-weight:800;font-size:22px}
+.hide{display:none!important}
+.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.team{border-radius:22px;padding:18px;color:#fff}
+.team input{font:inherit;font-size:24px;font-weight:700;width:100%;border:0;border-radius:12px;padding:8px 12px;min-height:48px}
+.opts{grid-column:1/-1;background:var(--card);border-radius:22px;padding:16px;display:grid;gap:12px}
+.opts .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opts .row b{width:9em}
+.opts button.on{background:var(--ink);color:var(--bg)}
+.go{background:var(--ok);color:#fff;font-size:30px;min-height:70px;grid-column:1/-1}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-bottom:14px}
+.sc{border-radius:20px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:center;font-size:26px;font-weight:800;opacity:.45;transition:opacity .3s,transform .3s}
+.sc.turn{opacity:1;transform:scale(1.04)}
+.sc span:last-child{font-size:46px}
+.qn{align-self:center;font-weight:700;color:var(--soft);text-align:center}
+.ask{font-size:clamp(26px,3.4vw,40px);font-weight:800;text-align:center;margin:0 0 8px;line-height:1.1}
+.ask em{font-style:normal;background:var(--sun);color:#1b1b2f;border-radius:14px;padding:0 14px}
+.names{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:14px}
+.names button{font-size:clamp(22px,3vw,38px);min-height:80px;background:var(--sun);color:#1b1b2f}
+.fb{margin-top:14px;border-radius:20px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:30px;font-weight:800;color:#fff}
+.fb button{font-size:26px;min-height:60px}
+.win{text-align:center;padding:30px 10px}
+.win h2{font-size:clamp(40px,6vw,72px);margin:0;line-height:1.05}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:10px}
+@media(max-width:700px){.info,.setup{grid-template-columns:minmax(0,1fr)}.names{grid-template-columns:repeat(4,minmax(0,1fr))}.score{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qn{grid-column:1/-1;order:3}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s ease-out;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.sc{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎵 Sfida delle Note</h1>
+  <button id="nImpara" class="on">1 · Impara</button>
+  <button id="nGioca">2 · Gioca</button>
+  <button id="zm" title="Rimpicciolisci">A−</button>
+  <button id="zp" title="Ingrandisci">A+</button>
+  <button id="fs" title="Schermo intero">⛶</button>
+</header>
+
+<main>
+<!-- IMPARA -->
+<section id="impara">
+  <div class="tabs" id="tabs"></div>
+  <div class="board"><svg id="sv1" viewBox="0 0 640 300"></svg></div>
+  <div class="info">
+    <div><h2 id="tT"></h2><div id="tP"></div><div class="chips" id="tC"></div>
+      <div class="row" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button id="play">🔊 Ascolta tutte</button></div></div>
+    <div class="big" id="bigN">Tocca una nota<small>la senti e vedi il suo nome</small></div>
+  </div>
+</section>
+
+<!-- GIOCA -->
+<section id="gioca" class="hide">
+  <div id="setup" class="setup">
+    <div class="team" style="background:var(--r)"><b>Squadra 1</b><input id="t1" value="Squadra Rossa" maxlength="20"></div>
+    <div class="team" style="background:var(--b)"><b>Squadra 2</b><input id="t2" value="Squadra Blu" maxlength="20"></div>
+    <div class="opts">
+      <div class="row"><b>Gioco</b><span data-g="mode"><button data-v="leggi">👀 Leggi la nota</button><button data-v="disegna">✏️ Disegna la nota</button><button data-v="misto" class="on">🔀 Misto</button></span></div>
+      <div class="row"><b>Note</b><span data-g="lvl"><button data-v="0">Solo dentro</button><button data-v="1" class="on">+ 1 taglio sopra e sotto</button><button data-v="2">+ 2 tagli</button></span></div>
+      <div class="row"><b>Turni a squadra</b><span data-g="rounds"><button data-v="5">5</button><button data-v="8" class="on">8</button><button data-v="10">10</button><button data-v="15">15</button></span></div>
+    </div>
+    <button class="go" id="start">▶ Inizia la sfida!</button>
+  </div>
+
+  <div id="play2" class="hide">
+    <div class="score">
+      <div class="sc" id="s0" style="background:var(--r)"><span id="n0"></span><span id="p0">0</span></div>
+      <div class="qn" id="qn"></div>
+      <div class="sc" id="s1" style="background:var(--b)"><span id="n1"></span><span id="p1">0</span></div>
+    </div>
+    <p class="ask" id="ask"></p>
+    <div class="board"><svg id="sv2" viewBox="0 0 640 300"></svg></div>
+    <div class="names" id="names"></div>
+    <div class="fb hide" id="fb"><span id="fbT"></span><button id="next">Avanti ➜</button></div>
+  </div>
+
+  <div id="end" class="hide board win">
+    <h2 id="winT"></h2>
+    <p id="winS" style="font-size:30px;font-weight:700"></p>
+    <button id="again" class="go" style="max-width:420px;width:100%">↻ Nuova partita</button>
+  </div>
+</section>
+</main>
+<footer>Copyright © Ignazio Paolicelli</footer>
+
+<script>
+{
+const N=['Do','Re','Mi','Fa','Sol','La','Si'],SEM=[0,2,4,5,7,9,11];
+const nm=s=>N[((s+2)%7+7)%7];
+const Y=s=>200-s*10;
+const midi=s=>{const d=s+2,o=Math.floor(d/7),i=((d%7)+7)%7;return 60+12*o+SEM[i]};
+const where=s=>s<0?'sotto':s>8?'sopra':'dentro';
+const kind=s=>(s%2===0)?'rigo':'spazio';
+const $=id=>document.getElementById(id);
+
+/* ---- suono ---- */
+let ac;
+function tone(f,d=.6,type='triangle',v=.35){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const play=s=>tone(440*2**((midi(s)-69)/12),.9);
+const yes=()=>{tone(660,.15,'square',.15);setTimeout(()=>tone(990,.3,'square',.15),130)};
+const no=()=>tone(160,.45,'sawtooth',.15);
+
+/* ---- disegno pentagramma ---- */
+function staff({notes=[],hiLines=false,hiSpaces=false,labels=true,ghost=null}){
+  let h='';
+  if(hiSpaces)for(let k=0;k<4;k++)h+=`<rect x="110" y="${Y(2*k+2)}" width="510" height="20" fill="#ffd23f" opacity=".45"/>`;
+  for(let k=0;k<5;k++){const y=Y(2*k);h+=`<line x1="20" x2="620" y1="${y}" y2="${y}" stroke="${hiLines?'#1fa36a':'var(--line)'}" stroke-width="${hiLines?4:2.5}"/>`;
+    if(hiLines)h+=`<text x="605" y="${y-4}" font-size="15" font-weight="800" fill="#1fa36a" text-anchor="end">${k+1}°</text>`}
+  h+=`<text x="22" y="226" font-size="168" font-family="'Noto Music','Bravura','Segoe UI Symbol',serif" fill="var(--line)">𝄞</text>`;
+  const all=ghost?[...notes,{...ghost,ghost:1}]:notes;
+  for(const n of all)h+=note(n,labels);
+  return h;
+}
+function note(n,labels){
+  const {s,x,c='var(--line)'}=n,y=Y(s);let h='';
+  const led=[];if(s<=-2)for(let k=-2;k>=s;k-=2)led.push(k);if(s>=10)for(let k=10;k<=s;k+=2)led.push(k);
+  for(const k of led)h+=`<line x1="${x-24}" x2="${x+24}" y1="${Y(k)}" y2="${Y(k)}" stroke="${c}" stroke-width="2.5"/>`;
+  const up=s<4,sx=up?x+11:x-11,sy=up?y-62:y+62;
+  h+=`<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy}" stroke="${c}" stroke-width="3"/>`;
+  h+=`<ellipse cx="${x}" cy="${y}" rx="13" ry="9.5" transform="rotate(-20 ${x} ${y})" fill="${c}"/>`;
+  if(labels&&n.label)h+=`<text x="${x}" y="292" text-anchor="middle" font-size="26" font-weight="800" fill="${c}">${n.label}</text>`;
+  return `<g class="${n.anim?'pop':''}" ${n.ghost?'opacity=".35"':''} ${n.id!=null?`data-s="${s}" style="cursor:pointer"`:''}>${n.id!=null?`<rect x="${x-26}" y="${y-30}" width="52" height="60" fill="transparent"/>`:''}${h}</g>`;
+}
+function stepFrom(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {s:Math.round((200-q.y)/10),x:q.x}}
+
+/* ---- IMPARA ---- */
+const T=[
+ {k:'righi',t:'Le note sui righi',s:[0,2,4,6,8],lines:1,p:['Il pentagramma ha <b>5 righi</b>, si contano <b>dal basso verso l’alto</b>.','La nota sul rigo è <b>“tagliata” a metà</b> dalla linea, come uno spiedino!'],c:'Dal basso: MI · SOL · SI · RE · FA'},
+ {k:'spazi',t:'Le note negli spazi',s:[1,3,5,7],sp:1,p:['Tra i righi ci sono <b>4 spazi</b>.','La nota nello spazio <b>sta comoda tra due righi</b>, non viene tagliata.'],c:'Dal basso: FA · LA · DO · MI'},
+ {k:'sopra',t:'Le note sopra il pentagramma',s:[9,10,11,12],p:['Sopra il 5° rigo la scala continua a salire.','Quando non c’è più posto disegniamo dei <b>piccoli righi in più</b>: si chiamano <b>tagli addizionali</b>.'],c:'Salendo: SOL · LA · SI · DO'},
+ {k:'sotto',t:'Le note sotto il pentagramma',s:[-1,-2,-3,-4],p:['Sotto il 1° rigo la scala scende.','Il famoso <b>DO centrale</b> sta sul primo taglio addizionale sotto!'],c:'Scendendo: RE · DO · SI · LA'},
+ {k:'prova',t:'Prova tu!',s:[],p:['Tocca <b>qualsiasi punto</b> del pentagramma: comparirà una nota, la sentirai e vedrai il suo nome.','Chiedi ai bambini: <b>è su un rigo o in uno spazio? Dentro, sopra o sotto?</b>'],c:''}
+];
+let tab=0,sel=null,tryN=null;
+$('tabs').innerHTML=T.map((t,i)=>`<button data-i="${i}">${['📏 Righi','⬜ Spazi','⬆️ Sopra','⬇️ Sotto','👆 Prova tu'][i]}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=+b.dataset.i;sel=null;tryN=null;showTab()}};
+function xs(n){return n.map((s,i)=>({s,x:n.length===1?380:150+i*(440/(n.length-1||1))}))}
+function drawTab(){
+  const t=T[tab];let notes;
+  if(t.k==='prova')notes=tryN==null?[]:[{s:tryN,x:380,c:'#1d7fe0',label:nm(tryN).toUpperCase(),anim:1}];
+  else{const ord=t.k==='sotto'?t.s:t.s;notes=xs(ord).map(n=>({...n,id:1,label:nm(n.s).toUpperCase(),c:n.s===sel?'#1d7fe0':(t.lines?'#1fa36a':t.sp?'#b8860b':'var(--line)'),anim:n.s===sel}))}
+  $('sv1').innerHTML=staff({notes,hiLines:t.lines,hiSpaces:t.sp});
+}
+function showTab(){
+  const t=T[tab];[...$('tabs').children].forEach((b,i)=>b.classList.toggle('on',i===tab));
+  $('tT').textContent=t.t;$('tP').innerHTML=t.p.map(x=>`<p>${x}</p>`).join('');
+  $('tC').innerHTML=t.c?`<span class="chip">${t.c}</span>`:'';
+  $('play').classList.toggle('hide',t.k==='prova');
+  $('bigN').innerHTML=t.k==='prova'?'Tocca il pentagramma<small>dove vuoi tu</small>':'Tocca una nota<small>la senti e vedi il suo nome</small>';
+  drawTab();
+}
+function info(s){$('bigN').innerHTML=`${nm(s).toUpperCase()}<small>${s<0?'sotto il pentagramma':s>8?'sopra il pentagramma':(kind(s)==='rigo'?'sul '+(s/2+1)+'° rigo':'nel '+((s+1)/2)+'° spazio')}${(s<=-2||s>=10)?' · con taglio addizionale':(s===-1||s===9)?' · appoggiata al pentagramma':''}</small>`}
+$('sv1').addEventListener('click',e=>{
+  const t=T[tab];
+  if(t.k==='prova'){let {s}=stepFrom($('sv1'),e);s=Math.max(-4,Math.min(12,s));tryN=s;play(s);info(s);drawTab();return}
+  const g=e.target.closest('[data-s]');if(!g)return;const s=+g.dataset.s;sel=s;play(s);info(s);drawTab();
+});
+$('play').onclick=()=>{const t=T[tab];t.s.forEach((s,i)=>setTimeout(()=>{if(T[tab]!==t)return;sel=s;play(s);info(s);drawTab()},i*700))};
+showTab();
+
+/* ---- navigazione e zoom ---- */
+function nav(g){$('impara').classList.toggle('hide',g);$('gioca').classList.toggle('hide',!g);$('nImpara').classList.toggle('on',!g);$('nGioca').classList.toggle('on',g)}
+$('nImpara').onclick=()=>nav(0);$('nGioca').onclick=()=>nav(1);
+let z=1;try{z=+localStorage.getItem('sfidaZoom')||1}catch(e){}
+const setZ=()=>{document.documentElement.style.zoom=z;try{localStorage.setItem('sfidaZoom',z)}catch(e){}};setZ();
+$('zp').onclick=()=>{z=Math.min(2,+(z+.1).toFixed(1));setZ()};$('zm').onclick=()=>{z=Math.max(.6,+(z-.1).toFixed(1));setZ()};
+$('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+
+/* ---- GIOCA ---- */
+const opt={mode:'misto',lvl:1,rounds:8};
+document.querySelectorAll('[data-g]').forEach(gr=>gr.onclick=e=>{const b=e.target.closest('button');if(!b)return;[...gr.children].forEach(x=>x.classList.toggle('on',x===b));opt[gr.dataset.g]=isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v});
+const R=[[0,8],[-2,10],[-4,12]];
+let G;
+$('names').innerHTML=N.map(n=>`<button data-n="${n}">${n.toUpperCase()}</button>`).join('');
+$('start').onclick=()=>{
+  G={team:[$('t1').value.trim()||'Squadra 1',$('t2').value.trim()||'Squadra 2'],pt:[0,0],ok:[0,0],turn:0,q:0,tot:opt.rounds*2,last:null,done:false};
+  $('n0').textContent=G.team[0];$('n1').textContent=G.team[1];$('p0').textContent=0;$('p1').textContent=0;
+  $('setup').classList.add('hide');$('end').classList.add('hide');$('play2').classList.remove('hide');ask();
+};
+function ask(){
+  const [a,b]=R[opt.lvl];let s;do{s=a+Math.floor(Math.random()*(b-a+1))}while(s===G.last);G.last=s;G.s=s;G.done=false;
+  G.m=opt.mode==='misto'?(Math.floor(G.q/2)%2?'disegna':'leggi'):opt.mode;
+  $('s0').classList.toggle('turn',G.turn===0);$('s1').classList.toggle('turn',G.turn===1);
+  $('qn').textContent=`Domanda ${G.q+1} di ${G.tot}`;
+  const tn=`<span style="color:${G.turn?'var(--b)':'var(--r)'}">${esc(G.team[G.turn])}</span>`;
+  $('fb').classList.add('hide');
+  if(G.m==='leggi'){$('ask').innerHTML=`${tn}: che nota è questa?`;$('names').classList.remove('hide');[...$('names').children].forEach(b=>b.disabled=false);G.ghost=null;draw2([{s,x:380,c:'var(--line)',anim:1}])}
+  else{const w={sotto:'sotto il pentagramma',sopra:'sopra il pentagramma',dentro:'dentro il pentagramma'}[where(s)];
+    $('ask').innerHTML=`${tn}: disegna il <em>${nm(s).toUpperCase()}</em> ${w}`;$('names').classList.add('hide');draw2([])}
+}
+function esc(t){return t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let cur=[];
+function draw2(n,ghost){cur=n;$('sv2').innerHTML=staff({notes:n,ghost,labels:true})}
+$('names').onclick=e=>{const b=e.target.closest('button');if(!b||G.done)return;
+  [...$('names').children].forEach(x=>x.disabled=true);
+  const ok=b.dataset.n===nm(G.s);play(G.s);
+  draw2([{s:G.s,x:380,c:ok?'var(--ok)':'var(--r)',label:nm(G.s).toUpperCase(),anim:1}]);
+  result(ok,ok?`Giusto! È ${nm(G.s).toUpperCase()} · +1`:`No! Era ${nm(G.s).toUpperCase()}`);
+};
+const lim=s=>{const [a,b]=R[Math.max(opt.lvl,1)];return Math.max(-4,Math.min(12,s))};
+$('sv2').addEventListener('pointermove',e=>{if(!G||G.done||G.m!=='disegna'||e.pointerType==='touch')return;const s=lim(stepFrom($('sv2'),e).s);if(s!==G.ghost){G.ghost=s;draw2([],{s,x:380,c:'var(--b)'})}});
+$('sv2').addEventListener('click',e=>{if(!G||G.done||G.m!=='disegna')return;
+  const s=lim(stepFrom($('sv2'),e).s);const ok=nm(s)===nm(G.s)&&where(s)===where(G.s);play(s);
+  const n=[{s,x:ok?380:300,c:ok?'var(--ok)':'var(--r)',label:nm(s).toUpperCase(),anim:1}];
+  if(!ok)n.push({s:G.s,x:470,c:'var(--ok)',label:nm(G.s).toUpperCase(),anim:1});
+  draw2(n);result(ok,ok?`Perfetto! +1`:`Quasi! Hai messo ${nm(s).toUpperCase()} – il ${nm(G.s).toUpperCase()} era qui (in verde)`);
+});
+function result(ok,msg){G.done=true;if(ok){G.pt[G.turn]++;G.ok[G.turn]++;if(G.ok[G.turn]%2===0){G.pt[G.turn]++;msg+=' ⭐ +1 BONUS (2 giuste)!';setTimeout(()=>tone(1320,.35,'triangle',.2),450)}$('p'+G.turn).textContent=G.pt[G.turn];yes()}else setTimeout(no,250);
+  $('fb').style.background=ok?'var(--ok)':'var(--r)';$('fbT').textContent=msg;$('fb').classList.remove('hide');
+  $('next').textContent=G.q+1>=G.tot?'🏆 Vedi chi ha vinto':'Avanti ➜';$('next').focus()}
+$('next').onclick=()=>{G.q++;G.turn=1-G.turn;if(G.q>=G.tot)finish();else ask()};
+function finish(){$('play2').classList.add('hide');$('end').classList.remove('hide');const [a,b]=G.pt;
+  $('winT').innerHTML=a===b?'🤝 Pareggio!':`🏆 Vince<br><span style="color:${a>b?'var(--r)':'var(--b)'}">${esc(G.team[a>b?0:1])}</span>`;
+  $('winS').textContent=`${G.team[0]} ${a} – ${b} ${G.team[1]}`;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.4,'triangle',.25),i*160))}
+$('again').onclick=()=>{$('end').classList.add('hide');$('setup').classList.remove('hide')};
+document.addEventListener('keydown',e=>{if(G&&G.done&&e.key==='Enter'&&!$('play2').classList.contains('hide'))$('next').click()});
+}
+</script>
+</body>
+</html>
