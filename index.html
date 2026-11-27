@@ -56,6 +56,17 @@ main{max-width:1240px;margin:0 auto;padding:18px max(3vw,12px) 30px}
 .fb button{font-size:26px;min-height:60px}
 .win{text-align:center;padding:30px 10px}
 .win h2{font-size:clamp(40px,6vw,72px);margin:0;line-height:1.05}
+.cups{display:flex;justify-content:center;gap:30px;flex-wrap:wrap;margin:10px 0}
+.cup{width:min(300px,70vw);animation:pop .6s ease-out}
+.rank{max-width:760px;margin:0 auto;display:grid;gap:10px}
+.rk{display:grid;grid-template-columns:70px minmax(0,1fr) auto auto auto;gap:14px;align-items:center;border-radius:18px;padding:10px 18px;color:#fff;font-size:26px;font-weight:800;text-align:start}
+.rk small{display:block;font-size:15px;font-weight:600;opacity:.9}
+.rk .tot{font-size:44px}
+.rk .md{font-size:44px}
+@media(max-width:600px){.rk{grid-template-columns:50px minmax(0,1fr) auto;font-size:20px}.rk .hd{display:none}}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:9;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}.cup{animation:none}}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:10px}
 @media(max-width:700px){.info,.setup{grid-template-columns:minmax(0,1fr)}.names{grid-template-columns:repeat(4,minmax(0,1fr))}.score{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qn{grid-column:1/-1;order:3}}
 @keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
@@ -112,7 +123,7 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:10px}
 
   <div id="end" class="hide board win">
     <h2 id="winT"></h2>
-    <p id="winS" style="font-size:30px;font-weight:700"></p>
+    <div id="cups" class="cups"></div><h3 style="font-size:34px;margin:18px 0 8px">Classifica</h3><div id="winS" class="rank"></div>
     <button id="again" class="go" style="max-width:420px;width:100%">↻ Nuova partita</button>
   </div>
 </section>
@@ -245,9 +256,19 @@ function result(ok,msg){G.done=true;if(ok){G.pt[G.turn]++;G.ok[G.turn]++;if(G.ok
   $('fb').style.background=ok?'var(--ok)':'var(--r)';$('fbT').textContent=msg;$('fb').classList.remove('hide');
   $('next').textContent=G.q+1>=G.tot?'🏆 Vedi chi ha vinto':'Avanti ➜';$('next').focus()}
 $('next').onclick=()=>{G.q++;G.turn=1-G.turn;if(G.q>=G.tot)finish();else ask()};
-function finish(){$('play2').classList.add('hide');$('end').classList.remove('hide');const [a,b]=G.pt;
-  $('winT').innerHTML=a===b?'🤝 Pareggio!':`🏆 Vince<br><span style="color:${a>b?'var(--r)':'var(--b)'}">${esc(G.team[a>b?0:1])}</span>`;
-  $('winS').textContent=`${G.team[0]} ${a} – ${b} ${G.team[1]}`;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.4,'triangle',.25),i*160))}
+function cup(col,name){return `<svg class="cup" viewBox="0 0 200 240"><defs><linearGradient id="gd" x1="0" x2="1"><stop offset="0" stop-color="#f7c948"/><stop offset=".45" stop-color="#fff3b0"/><stop offset="1" stop-color="#d49a00"/></linearGradient></defs>
+<path d="M45 40 C10 40 10 95 55 105" fill="none" stroke="#d49a00" stroke-width="12"/><path d="M155 40 C190 40 190 95 145 105" fill="none" stroke="#d49a00" stroke-width="12"/>
+<path d="M40 25 H160 C160 95 135 130 100 135 C65 130 40 95 40 25Z" fill="url(#gd)" stroke="#b07f00" stroke-width="3"/>
+<path d="M100 48 l9 18 20 3 -14 14 3 20 -18 -9 -18 9 3 -20 -14 -14 20 -3z" fill="#fff" opacity=".9"/>
+<rect x="88" y="135" width="24" height="30" fill="#d49a00"/><rect x="60" y="165" width="80" height="16" rx="4" fill="url(#gd)" stroke="#b07f00" stroke-width="2"/>
+<rect x="45" y="181" width="110" height="44" rx="8" fill="${col}"/><text x="100" y="209" text-anchor="middle" font-size="${name.length>12?13:17}" font-weight="800" fill="#fff">${esc(name)}</text></svg>`}
+function finish(){$('play2').classList.add('hide');$('end').classList.remove('hide');const [a,b]=G.pt,col=['var(--r)','var(--b)'];
+  const ord=[0,1].sort((x,y)=>G.pt[y]-G.pt[x]||G.ok[y]-G.ok[x]),tie=a===b&&G.ok[0]===G.ok[1];
+  $('winT').innerHTML=tie?'🤝 Pareggio!<br>Una coppa a tutte e due!':`🏆 Vince<br><span style="color:${col[ord[0]]}">${esc(G.team[ord[0]])}</span>`;
+  $('cups').innerHTML=(tie?[0,1]:[ord[0]]).map(i=>cup(col[i],G.team[i])).join('');
+  $('winS').innerHTML=ord.map((i,p)=>{const bo=Math.floor(G.ok[i]/2);return `<div class="rk" style="background:${col[i]}"><span class="md">${tie?'🥇':p?'🥈':'🥇'}</span><span>${esc(G.team[i])}<small>${p&&!tie?'2° posto':'1° posto'}</small></span><span class="hd">${G.ok[i]}<small>giuste</small></span><span class="hd">${bo}<small>bonus ⭐</small></span><span class="tot">${G.pt[i]}<small>punti</small></span></div>`}).join('');
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.4,'triangle',.25),i*160));
+  const cs=['#ffd23f','#e63946','#1d7fe0','#1fa36a','#ff8fab'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%5];d.style.animationDuration=(2+Math.random()*2.5)+'s';d.style.animationDelay=Math.random()*1.2+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}}
 $('again').onclick=()=>{$('end').classList.add('hide');$('setup').classList.remove('hide')};
 document.addEventListener('keydown',e=>{if(G&&G.done&&e.key==='Enter'&&!$('play2').classList.contains('hide'))$('next').click()});
 }
